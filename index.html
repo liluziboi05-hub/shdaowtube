@@ -1,0 +1,252 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShadowTube</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #0f0f0f;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+header {
+  height: 65px;
+  background: #171717;
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.logo { font-size: 25px; font-weight: bold; color: #ff3333; }
+.search {
+  flex: 1;
+  max-width: 550px;
+  margin: auto;
+  display: flex;
+}
+.search input {
+  flex: 1;
+  padding: 12px;
+  background: #242424;
+  border: 1px solid #444;
+  color: white;
+  border-radius: 25px 0 0 25px;
+  outline: none;
+}
+.search button {
+  padding: 0 20px;
+  border: 0;
+  background: #333;
+  color: white;
+  border-radius: 0 25px 25px 0;
+  cursor: pointer;
+}
+.layout { display: flex; }
+aside {
+  width: 190px;
+  padding: 20px 12px;
+  position: fixed;
+  height: calc(100vh - 65px);
+  background: #0f0f0f;
+}
+aside a {
+  display: block;
+  padding: 14px;
+  color: white;
+  text-decoration: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+aside a:hover { background: #292929; }
+main {
+  margin-left: 190px;
+  padding: 25px;
+  width: calc(100% - 190px);
+}
+.categories {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  margin-bottom: 25px;
+}
+.categories button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 17px;
+  background: #292929;
+  color: white;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.categories button.active,
+.categories button:hover {
+  background: white;
+  color: black;
+}
+.videos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 24px 17px;
+}
+.video { cursor: pointer; }
+.thumb {
+  height: 145px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 42px;
+  background: linear-gradient(135deg,#252525,#650b20);
+}
+.video h3 { font-size: 16px; margin: 10px 0 5px; }
+.video p { color: #aaa; font-size: 13px; margin: 0; }
+.player {
+  display: none;
+  margin-bottom: 25px;
+}
+.player iframe {
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 0;
+  border-radius: 12px;
+}
+.close {
+  background: #333;
+  color: white;
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+@media(max-width:650px) {
+  aside { display: none; }
+  main { margin: 0; width: 100%; padding: 15px; }
+  header { padding: 0 12px; gap: 10px; }
+  .logo { font-size: 19px; }
+  .videos { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px 10px; }
+  .thumb { height: 110px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">▶ ShadowTube</div>
+  <div class="search">
+    <input id="search" placeholder="Search ShadowTube...">
+    <button onclick="searchVideos()">🔍</button>
+  </div>
+</header>
+
+<div class="layout">
+<aside>
+  <a onclick="showCategory('All')">🏠 Home</a>
+  <a onclick="showCategory('Music')">🎵 Music</a>
+  <a onclick="showCategory('Gaming')">🎮 Gaming</a>
+  <a onclick="showCategory('Entertainment')">🎬 Entertainment</a>
+  <a onclick="showCategory('Education')">📚 Education</a>
+</aside>
+
+<main>
+  <div class="categories">
+    <button class="active" onclick="showCategory('All',this)">All</button>
+    <button onclick="showCategory('Gaming',this)">Gaming</button>
+    <button onclick="showCategory('Music',this)">Music</button>
+    <button onclick="showCategory('Entertainment',this)">Entertainment</button>
+    <button onclick="showCategory('Education',this)">Education</button>
+  </div>
+
+  <div class="player" id="player">
+    <button class="close" onclick="closePlayer()">✕ Close video</button>
+    <iframe id="frame" allowfullscreen
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture">
+    </iframe>
+    <h2 id="playingTitle"></h2>
+  </div>
+
+  <div class="videos" id="videos"></div>
+</main>
+</div>
+
+<script>
+const library = [
+ {title:"Never Gonna Give You Up",channel:"Music",category:"Music",emoji:"🎵",id:"dQw4w9WgXcQ"},
+ {title:"Gangnam Style",channel:"Music Videos",category:"Music",emoji:"🎤",id:"9bZkp7q19f0"},
+ {title:"Despacito",channel:"Music World",category:"Music",emoji:"🎶",id:"kJQP7kiw5Fk"},
+ {title:"Learn Something New",channel:"Learning",category:"Education",emoji:"📚",id:""},
+ {title:"Gaming Highlights",channel:"Gaming Zone",category:"Gaming",emoji:"🎮",id:""},
+ {title:"Funny Videos",channel:"Entertainment",category:"Entertainment",emoji:"😂",id:""},
+ {title:"Amazing Adventures",channel:"Explore",category:"Entertainment",emoji:"🌎",id:""},
+ {title:"Game Time",channel:"Player One",category:"Gaming",emoji:"🕹️",id:""}
+];
+
+let currentCategory = "All";
+
+function render(items) {
+ const container = document.getElementById("videos");
+ container.innerHTML = "";
+ items.forEach(v => {
+   const card = document.createElement("div");
+   card.className = "video";
+   card.innerHTML = `
+     <div class="thumb">${v.emoji}</div>
+     <h3></h3>
+     <p></p>`;
+   card.querySelector("h3").textContent = v.title;
+   card.querySelector("p").textContent = v.channel;
+   card.onclick = () => playVideo(v);
+   container.appendChild(card);
+ });
+}
+
+function showCategory(category,button) {
+ currentCategory = category;
+ document.querySelectorAll(".categories button")
+   .forEach(b => b.classList.remove("active"));
+ if(button) button.classList.add("active");
+ const items = category === "All"
+   ? library
+   : library.filter(v => v.category === category);
+ render(items);
+}
+
+function searchVideos() {
+ const query = document.getElementById("search").value.toLowerCase();
+ render(library.filter(v =>
+   (v.title + " " + v.channel + " " + v.category)
+   .toLowerCase().includes(query)
+ ));
+}
+
+document.getElementById("search").addEventListener("keydown",e=>{
+ if(e.key==="Enter") searchVideos();
+});
+
+function playVideo(video) {
+ if(!video.id) {
+   alert("This is a demo video card. Add a video ID in the library to enable playback.");
+   return;
+ }
+ document.getElementById("player").style.display = "block";
+ document.getElementById("playingTitle").textContent = video.title;
+ document.getElementById("frame").src =
+   "https://www.youtube.com/embed/" + encodeURIComponent(video.id);
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function closePlayer() {
+ document.getElementById("player").style.display = "none";
+ document.getElementById("frame").src = "";
+}
+
+render(library);
+</script>
+</body>
+</html>
